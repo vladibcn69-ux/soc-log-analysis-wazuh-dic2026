@@ -1,0 +1,13 @@
+.env
+*.key
+*.pem
+*.swp
+.DS_Store
+__pycache__/
+capturas-tmp/
+capturas-tmp/
+*.log.bak
+wazuh-install-files.tar
+
+# Material de la practica fuera del repositorio (PayESW esta bajo NDA)
+Las tareas/
