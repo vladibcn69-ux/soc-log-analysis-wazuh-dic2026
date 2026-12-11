@@ -34,3 +34,8 @@ Formato: fecha · qué se hizo · decisiones · bloqueos.
 - Corrección: el conversor añade `src_scope`/`dst_scope`, renombra `action`→`admin_action` y `user`→`username`; las reglas usan esos campos y `<same_srcip />` para la correlación.
 - Comprobado con `check_rules.py`: los aciertos no cambian.
 - Pendiente: repetir `wazuh-analysisd -t` y `wazuh-logtest` en `wazuh-server`.
+- `wazuh-logtest`: 5 líneas de prueba (web, Log4Shell, SSH, firewall `:4444`, `purge_logs`) disparan las reglas esperadas (100110, 100111, 100302, 100322, 100252); `-q` suprime toda la salida al usarlo con tubería.
+- Bloque `localfile` añadido y `logcollector` analizando `/var/log/soc/soc.jsonl`.
+- Replay: 599 líneas → 291 alertas `soc_lab`; correlación que funcionó: 100212, 100214, 100301, 100303, 100324.
+- Discrepancias encontradas y corregidas: XSS con `<script` no detectado (entidad `&lt;` no decodificada por Wazuh → `\x3c`; mismo caso `&amp;` en 100123 → `\x26`); 100217 (fatiga MFA) nunca se evaluaba sobre APPROVED (sin `if_sid`) → nueva regla 100222 como padre; 100210 no disparó → rediseñada según la regla 40112 de Wazuh (éxito desde una IP con alerta previa de fuerza bruta 100212, sin `frequency`); `check_rules.py` ahora ordena hermanas por nivel como Wazuh y coincide con los recuentos reales.
+- Pendiente: verificar con `wazuh-logtest` y repetir la ingesta.

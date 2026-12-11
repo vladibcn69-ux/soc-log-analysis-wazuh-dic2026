@@ -32,19 +32,21 @@ sudo bash ./wazuh-install.sh -a
 - [x] Reiniciar `wazuh-dashboard` y comprobar el acceso con la nueva contraseña.
 - La contraseña **no se guarda en este repositorio**.
 
-## 5. Ingesta del log (pendiente)
-- [ ] Instalar `git` en `wazuh-server` y clonar este repositorio.
-- [ ] Generar el JSONL: `python3 scripts/log2jsonl.py datos/2026-12-10T080001Zlog25458841.txt -o soc.jsonl` (debe decir 599 líneas).
-- [ ] Comprobación previa de reglas (sin Wazuh): `python3 scripts/check_rules.py soc.jsonl wazuh/local_rules.xml`.
-- [ ] Copiar reglas: `sudo cp wazuh/local_rules.xml /var/ossec/etc/rules/local_rules.xml` (si ya hay reglas propias, **fusionar**, no sobrescribir; guardar copia antes).
-- [ ] Añadir el bloque de `wazuh/ossec-localfile.xml` dentro de `<ossec_config>` en `/var/ossec/etc/ossec.conf`.
-- [ ] `sudo mkdir -p /var/log/soc && sudo touch /var/log/soc/soc.jsonl` y reiniciar: `sudo systemctl restart wazuh-manager`.
-- [ ] Probar una línea con `/var/ossec/bin/wazuh-logtest` (pegar una línea de `soc.jsonl`). Comprobar que `srcip`/`data.srcip` se rellena y que se dispara la regla esperada.
-- [ ] Rellenar el fichero con `sudo bash scripts/replay.sh soc.jsonl` (envía las líneas poco a poco).
-- [ ] Anotar en `Bitacora.md` qué reglas de correlación (100210, 100212, 100214, 100217, 100301, 100303, 100324) funcionaron y cuáles hubo que ajustar.
+## 5. Ingesta del log
+- [x] Instalar `git` en `wazuh-server` y clonar este repositorio.
+- [x] Generar el JSONL: `python3 scripts/log2jsonl.py datos/2026-12-10T080001Zlog25458841.txt -o soc.jsonl` (599 líneas).
+- [x] Comprobación previa de reglas (sin Wazuh): `python3 scripts/check_rules.py soc.jsonl wazuh/local_rules.xml`.
+- [x] Copiar reglas: `sudo cp wazuh/local_rules.xml /var/ossec/etc/rules/soc_lab_rules.xml` (fichero propio, no se toca `local_rules.xml` de Wazuh).
+- [x] Añadir el bloque de `wazuh/ossec-localfile.xml` como bloque `<ossec_config>` aparte al final de `/var/ossec/etc/ossec.conf` (copia previa en `ossec.conf.bak-soc`).
+- [x] `sudo mkdir -p /var/log/soc && sudo touch /var/log/soc/soc.jsonl` y reiniciar: `sudo systemctl restart wazuh-manager`.
+- [x] Probar con `/var/ossec/bin/wazuh-logtest` (líneas de `soc.jsonl`). Comprobado que `srcip`/`data.srcip` se rellena y que se dispara la regla esperada.
+- [x] Rellenar el fichero con `sudo bash scripts/replay.sh soc.jsonl` (599 líneas → 291 alertas `soc_lab` en la primera pasada).
+- [x] Anotado en `Bitacora.md` qué reglas de correlación (100210, 100212, 100214, 100217, 100301, 100303, 100324) funcionaron y cuáles hubo que ajustar.
 
 ### Limitaciones conocidas
 - La correlación de Wazuh (`frequency`/`timeframe`) usa la hora de **ingesta**, no `log_time`. Con el replay a ritmo constante se cuentan eventos de toda la ventana 08:00–09:57; la cronología real se reconstruye con `data.log_time`.
 - Los IDs MITRE de las reglas se validan al cargar; si Wazuh rechaza alguno, eliminar ese `<mitre>` y anotarlo.
 - Las alertas de las últimas 24 h del Overview varían por sí solas en segundo plano: el propio agente `000` (el servidor) genera eventos sobre sí mismo. Por eso el análisis del log se filtra siempre por el grupo `soc_lab`.
 - Los campos estáticos de Wazuh (srcip, dstip, action, user, url, id, status, data...) no pueden usarse en `<field>`; el conversor usa `src_scope`, `dst_scope`, `admin_action` y `username`.
+- El parser XML de Wazuh no decodifica entidades (`&lt;`, `&amp;`): en las regex de las reglas se usan `\x3c` y `\x26`.
+- Entre reglas hermanas Wazuh evalúa primero las de nivel más alto; una regla con `if_matched_sid` sin `if_sid` se cuelga de la regla del historial y solo se evalúa sobre sus eventos.
