@@ -17,8 +17,8 @@ Cargar un log de varios servicios en un sistema de monitorización de seguridad 
 ## Arquitectura del laboratorio
 ```
  Windows 11 (anfitrión, VirtualBox)
- ├─ Kali Linux VM      estación del analista: navegador → dashboard de Wazuh
- └─ Ubuntu Server VM   servidor Wazuh (manager + indexer + dashboard) + ingesta del log
+ ├─ Kali Linux VM      estación del analista: navegador → https://192.168.56.105
+ └─ wazuh-server VM    OVA oficial de Wazuh 4.14.11 (Amazon Linux 2023): manager + indexer + dashboard
 ```
 Detalle y justificación: [`docs/arquitectura.md`](docs/arquitectura.md). Instalación paso a paso: [`docs/entorno.md`](docs/entorno.md).
 
@@ -29,8 +29,8 @@ Bitacora.md           Registro diario del trabajo y decisiones
 clasificacion.md      Tabla maestra: ataque real / intento sin daño / falso positivo
 docs/                 Arquitectura, decisiones, entorno
 datos/                Log original entregado (con hash SHA-256)
-scripts/              Preparación del log para Wazuh (conversión por fuente)
-wazuh/                Decodificadores y reglas propias (local_decoder.xml, local_rules.xml)
+scripts/              Conversión del log a JSON Lines, comprobación de reglas, replay
+wazuh/                Reglas propias (local_rules.xml) y bloque de configuración del localfile
 evidencias/           Capturas y salidas en bruto (preparacion, wazuh)
 informe/              Informe final
 ```
