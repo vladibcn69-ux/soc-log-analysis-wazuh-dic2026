@@ -2,6 +2,8 @@
   Reglas propias del laboratorio SOC (practica dic-2026). IDs 100100-100399.
   Entrada: JSON Lines generado por scripts/log2jsonl.py (decodificador JSON integrado de Wazuh).
   Campos: log_time, service, category, srcip, dstip, url_decoded, http_status, user_agent, event, result, ...
+  Campos estaticos de Wazuh (srcip, dstip, action, user...) no se pueden usar en <field>: el conversor anade src_scope/dst_scope
+  (internal/external) y renombra action->admin_action y user->username; la correlacion por IP usa <same_srcip />.
   Estado: escritas sin probar contra un Wazuh real. Verificar con wazuh-logtest (docs/entorno.md).
   Nota: la correlacion (frequency/timeframe) usa la hora de INGESTA; la hora real del log esta en data.log_time.
   Wazuh se queda con la PRIMERA regla hermana que coincide: las mas especificas van antes.
@@ -146,7 +148,7 @@
     <if_sid>100110</if_sid>
     <field name="url_decoded" type="pcre2">^/api/users</field>
     <field name="http_status" type="pcre2">^200$</field>
-    <field name="srcip" type="pcre2" negate="yes">^(10\.|192\.168\.|172\.(1[6-9]|2[0-9]|3[01])\.)</field>
+    <field name="src_scope" type="pcre2">^external$</field>
     <description>Web: /api/users servido a una IP externa (posible falta de autenticacion).</description>
     <mitre><id>T1190</id></mitre>
     <group>attack,broken_access_control,</group>
@@ -177,7 +179,7 @@
   <rule id="100210" level="12" frequency="3" timeframe="3600">
     <if_sid>100200</if_sid>
     <if_matched_sid>100211</if_matched_sid>
-    <same_field>srcip</same_field>
+    <same_srcip />
     <field name="result" type="pcre2">^SUCCESS$</field>
     <description>Auth: inicio de sesion correcto tras varios fallos desde la misma IP (posible toma de cuenta).</description>
     <mitre><id>T1110</id></mitre>
@@ -192,7 +194,7 @@
   </rule>
   <rule id="100212" level="10" frequency="6" timeframe="3600">
     <if_matched_sid>100211</if_matched_sid>
-    <same_field>srcip</same_field>
+    <same_srcip />
     <description>Auth: multiples fallos desde la misma IP (fuerza bruta / credential stuffing).</description>
     <mitre><id>T1110</id></mitre>
     <group>attack,brute_force,</group>
@@ -229,7 +231,7 @@
   </rule>
   <rule id="100217" level="11" frequency="5" timeframe="3600">
     <if_matched_sid>100216</if_matched_sid>
-    <same_field>user</same_field>
+    <same_field>username</same_field>
     <field name="result" type="pcre2">^APPROVED$</field>
     <description>Auth: MFA aprobado tras varias denegaciones (fatiga de MFA).</description>
     <mitre><id>T1621</id></mitre>
@@ -286,7 +288,7 @@
   <rule id="100234" level="10">
     <if_sid>100230</if_sid>
     <field name="event" type="pcre2">^POSSIBLE_BOLA$</field>
-    <field name="srcip" type="pcre2" negate="yes">^(10\.|192\.168\.|172\.(1[6-9]|2[0-9]|3[01])\.)</field>
+    <field name="src_scope" type="pcre2">^external$</field>
     <description>App: posible BOLA/IDOR desde IP externa.</description>
     <mitre><id>T1190</id></mitre>
     <group>attack,bola,</group>
@@ -331,14 +333,14 @@
   </rule>
   <rule id="100252" level="14">
     <if_sid>100250</if_sid>
-    <field name="action" type="pcre2">^purge_logs$</field>
+    <field name="admin_action" type="pcre2">^purge_logs$</field>
     <description>Admin: purga de logs (borrado de rastros).</description>
     <mitre><id>T1070</id></mitre>
     <group>attack,defense_evasion,</group>
   </rule>
   <rule id="100253" level="13">
     <if_sid>100250</if_sid>
-    <field name="action" type="pcre2">^create_user$</field>
+    <field name="admin_action" type="pcre2">^create_user$</field>
     <field name="role" type="pcre2">^admin$</field>
     <description>Admin: creacion de usuario administrador.</description>
     <mitre><id>T1136</id></mitre>
@@ -346,7 +348,7 @@
   </rule>
   <rule id="100254" level="12">
     <if_sid>100250</if_sid>
-    <field name="srcip" type="pcre2" negate="yes">^(10\.|192\.168\.|172\.(1[6-9]|2[0-9]|3[01])\.)</field>
+    <field name="src_scope" type="pcre2">^external$</field>
     <description>Admin: accion administrativa desde IP externa.</description>
     <mitre><id>T1078</id></mitre>
     <group>attack,</group>
@@ -371,7 +373,7 @@
   </rule>
   <rule id="100303" level="10" frequency="6" timeframe="3600">
     <if_matched_sid>100302</if_matched_sid>
-    <same_field>srcip</same_field>
+    <same_srcip />
     <description>SSH: fuerza bruta (muchos fallos desde la misma IP).</description>
     <mitre><id>T1110.001</id></mitre>
     <group>attack,brute_force,</group>
@@ -379,7 +381,7 @@
   <rule id="100301" level="14" frequency="3" timeframe="3600">
     <if_sid>100300</if_sid>
     <if_matched_sid>100302</if_matched_sid>
-    <same_field>srcip</same_field>
+    <same_srcip />
     <field name="event" type="pcre2">^ssh_accepted_password$</field>
     <description>SSH: acceso aceptado tras fallos desde la misma IP (fuerza bruta exitosa).</description>
     <mitre><id>T1110.001</id></mitre>
@@ -388,7 +390,7 @@
   <rule id="100304" level="9">
     <if_sid>100300</if_sid>
     <field name="event" type="pcre2">^ssh_accepted_password$</field>
-    <field name="user" type="pcre2">^root$</field>
+    <field name="username" type="pcre2">^root$</field>
     <description>SSH: inicio de sesion de root por contrasena.</description>
     <mitre><id>T1078</id></mitre>
   </rule>
@@ -410,7 +412,7 @@
   <rule id="100323" level="8">
     <if_sid>100320</if_sid>
     <field name="fw_action" type="pcre2">^ALLOW$</field>
-    <field name="dstip" type="pcre2" negate="yes">^(10\.|192\.168\.|172\.(1[6-9]|2[0-9]|3[01])\.)</field>
+    <field name="dst_scope" type="pcre2">^external$</field>
     <description>Firewall: conexion saliente permitida hacia IP externa desde la red interna.</description>
   </rule>
   <rule id="100321" level="3">
@@ -420,7 +422,7 @@
   </rule>
   <rule id="100324" level="10" frequency="8" timeframe="600">
     <if_matched_sid>100321</if_matched_sid>
-    <same_field>srcip</same_field>
+    <same_srcip />
     <description>Firewall: barrido de puertos (muchos bloqueos desde la misma IP).</description>
     <mitre><id>T1046</id></mitre>
     <group>attack_attempt,port_scan,</group>

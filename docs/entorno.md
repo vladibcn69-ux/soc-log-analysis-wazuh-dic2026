@@ -47,3 +47,4 @@ sudo bash ./wazuh-install.sh -a
 - La correlación de Wazuh (`frequency`/`timeframe`) usa la hora de **ingesta**, no `log_time`. Con el replay a ritmo constante se cuentan eventos de toda la ventana 08:00–09:57; la cronología real se reconstruye con `data.log_time`.
 - Los IDs MITRE de las reglas se validan al cargar; si Wazuh rechaza alguno, eliminar ese `<mitre>` y anotarlo.
 - Las alertas de las últimas 24 h del Overview varían por sí solas en segundo plano: el propio agente `000` (el servidor) genera eventos sobre sí mismo. Por eso el análisis del log se filtra siempre por el grupo `soc_lab`.
+- Los campos estáticos de Wazuh (srcip, dstip, action, user, url, id, status, data...) no pueden usarse en `<field>`; el conversor usa `src_scope`, `dst_scope`, `admin_action` y `username`.

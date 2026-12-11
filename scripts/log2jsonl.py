@@ -22,6 +22,16 @@ APP = re.compile(r'^(?P<cat>AUTH|SECURITY|ALERT|ADMIN) (?P<kv>.*)$')
 KV = re.compile(r'(\w+)=("(?:[^"\\]|\\.)*"|\S+)')
 
 
+# Campos que Wazuh trata como "estaticos" (srcip, dstip, action, user...) no se pueden usar en <field> de una regla.
+# Se renombran los que chocan y se anade el ambito (internal/external) como campo dinamico propio.
+RENAME = {'source': 'srcip', 'action': 'admin_action', 'user': 'username'}
+PRIVATE = re.compile(r'^(10\.|192\.168\.|172\.(1[6-9]|2[0-9]|3[01])\.)')
+
+
+def scope(ip):
+    return 'internal' if PRIVATE.match(ip) else 'external'
+
+
 def decode_twice(s):
     return unquote(unquote(s))
 
@@ -45,7 +55,7 @@ def parse(line):
             return None
         d.update(srv_ip=s['sip'], srv_port=int(s['sport']), category='SSH',
                  event='ssh_failed_password' if s['res'] == 'Failed' else 'ssh_accepted_password',
-                 invalid_user=bool(s['inv']), user=s['user'], srcip=s['src'], srcport=int(s['port']))
+                 invalid_user=bool(s['inv']), username=s['user'], srcip=s['src'], srcport=int(s['port']))
     elif svc == 'firewall':
         f = FW.match(rest)
         if not f:
@@ -59,10 +69,14 @@ def parse(line):
         for k, v in KV.findall(a['kv']):
             if v.startswith('"') and v.endswith('"'):
                 v = v[1:-1].replace('\\"', '"')
-            d['srcip' if k == 'source' else k] = v
+            d[RENAME.get(k, k)] = v
         # el residuo (si lo hubiera) delataria un formato no previsto
         if KV.sub('', a['kv']).strip():
             return None
+    if 'srcip' in d:
+        d['src_scope'] = scope(d['srcip'])
+    if 'dstip' in d:
+        d['dst_scope'] = scope(d['dstip'])
     d['raw'] = line
     return d
 

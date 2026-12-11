@@ -29,3 +29,8 @@ Formato: fecha · qué se hizo · decisiones · bloqueos.
 - Cambio de la contraseña de `admin` del panel con `wazuh-passwords-tool.sh`, tras rechazos iniciales por la política de caracteres (solo se admiten `. * + ? -` como símbolo); reinicio de `wazuh-dashboard` y comprobación de acceso con la nueva contraseña.
 - Overview antes/después del cambio: `0 / 0 / 5 / 56` y `0 / 0 / 5 / 70` (critical/high/medium/low). El recuento es una ventana móvil de 24 h con eventos del propio servidor (agente `000`); el análisis del log se filtrará siempre por el grupo `soc_lab`.
 - Siguiente paso: instalar `git` en `wazuh-server`, clonar este repositorio, generar el JSONL, instalar las reglas, probar con `wazuh-logtest` y reproducir el log con `scripts/replay.sh`.
+- `wazuh-analysisd -t` rechazó `soc_lab_rules.xml`: «Failure to read rule 100126. Field 'srcip' is static».
+- Causa: `srcip`, `dstip`, `action` y `user` son campos estáticos de Wazuh y no se pueden usar en `<field>`.
+- Corrección: el conversor añade `src_scope`/`dst_scope`, renombra `action`→`admin_action` y `user`→`username`; las reglas usan esos campos y `<same_srcip />` para la correlación.
+- Comprobado con `check_rules.py`: los aciertos no cambian.
+- Pendiente: repetir `wazuh-analysisd -t` y `wazuh-logtest` en `wazuh-server`.
