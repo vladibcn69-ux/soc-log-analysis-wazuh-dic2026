@@ -9,3 +9,23 @@ Formato: fecha · qué se hizo · decisiones · bloqueos.
 - Decisión: SIEM = Wazuh (gratuito, interfaz clara). Servidor en Ubuntu Server, estación de análisis en Kali (ver `docs/arquitectura.md`).
 - Se crea este repositorio con la estructura, la arquitectura y el registro de decisiones.
 - Pendiente: instalar Wazuh, preparar el log (`scripts/`), decodificadores y reglas (`wazuh/`).
+- Repositorio publicado en GitHub (rama `main`); `Las tareas/` (material PayESW bajo NDA) excluida mediante `.gitignore`.
+- Preparación (sin Wazuh todavía): `scripts/log2jsonl.py` convierte las 599 líneas del log a JSON Lines sin descartar ninguna (hora original en `log_time`); `wazuh/local_rules.xml` con 58 reglas (7 de correlación); `scripts/check_rules.py` evalúa las reglas no correlacionadas contra el log como comprobación previa de regex.
+- Pendiente: instalar Wazuh en Ubuntu, probar las reglas con `wazuh-logtest`, ingerir con `scripts/replay.sh`, ajustar la correlación y clasificar en `clasificacion.md`.
+- Primer intento de instalación de Wazuh 4.14 (`wazuh-install.sh -a`) en Ubuntu 26.04.1 (SO fuera de la lista oficial): **falló** al instalar `wazuh-dashboard` (error de dpkg con aviso de disco lleno) y el instalador revirtió manager, indexer y Filebeat. Estado verificado: sin paquetes de Wazuh, servicios `inactive`. Evidencias en `evidencias/preparacion/`.
+- Diagnóstico: 12 GB libres tras el fallo, inodos al 17 %, sin errores de I/O ni OOM en el kernel; la cadena "No space left" aparece una vez en `/var/log/wazuh-install.log`. Causa exacta todavía por confirmar. Antes de reintentar: `apt clean`, vigilar `df -h /` durante la instalación y usar `-o` (sobrescribir restos).
+- Preparación previa a Wazuh ya hecha: Nessus no estaba en el servidor Ubuntu (estaba en Kali; se retira de allí); Docker deshabilitado en el arranque con contenedores de crAPI detenidos pero intactos.
+- Segundo intento (`wazuh-install.sh -a -o`, en `tmux`): mismo fallo en `wazuh-dashboard` (`cannot copy extracted data ... failed to write`) y nuevo rollback completo. Pruebas de descarte: escritura de 6,3 GB (`/dev/zero`) y 3 GB (`/dev/urandom`) sin errores, 12 GB libres, inodos al 17 %, sin errores de I/O ni OOM en el kernel. Instalación manual del paquete `wazuh-dashboard` 4.14.11 con `apt` (repositorio oficial): **correcta** (1,1 GB desempaquetados). Conclusión provisional: no es falta de espacio real; el fallo aparece solo dentro del instalador asistido sobre Ubuntu 26.04 (SO no soportado oficialmente).
+- Opciones para continuar (decisión pendiente): (a) instalación por componentes en la VM actual; (b) VM nueva con Ubuntu Server 24.04 LTS (SO soportado por Wazuh 4.14). Debian y Fedora tampoco figuran en la lista oficial.
+- Decisión: probar primero la **VM oficial de Wazuh (OVA 4.14.11, Amazon Linux 2023)** en VirtualBox; si no funciona, Ubuntu Server 24.04 LTS. Imagen descargada y verificada (SHA-512 correcto; evidencia en `evidencias/preparacion/`). Importación y configuración (VMSVGA, red Host-only, cambio de contraseñas por defecto) previstas para 2026-12-11.
+
+## 2026-12-11
+- Verificada la suma SHA-512 de `wazuh-4.14.11.ova`: `True`.
+- Importada la OVA en VirtualBox como VM `wazuh-server` (8 GB RAM, 4 CPU, gráficos VMSVGA con 32 MB y sin aceleración 3D); adaptador Host-only (192.168.56.105) + NAT para acceso a Internet.
+- Acceso por SSH desde Kali y cambio de la contraseña del usuario del sistema operativo.
+- Comprobados los tres servicios (`wazuh-manager`, `wazuh-indexer`, `wazuh-dashboard`: `active`) y las versiones (`4.14.11-1` en los tres).
+- Sistema actualizado con `sudo dnf upgrade --exclude='wazuh*' -y` y reiniciado.
+- Acceso al panel con las credenciales por defecto; la cuenta del panel (`admin`) es independiente de la cuenta del sistema operativo.
+- Cambio de la contraseña de `admin` del panel con `wazuh-passwords-tool.sh`, tras rechazos iniciales por la política de caracteres (solo se admiten `. * + ? -` como símbolo); reinicio de `wazuh-dashboard` y comprobación de acceso con la nueva contraseña.
+- Overview antes/después del cambio: `0 / 0 / 5 / 56` y `0 / 0 / 5 / 70` (critical/high/medium/low). El recuento es una ventana móvil de 24 h con eventos del propio servidor (agente `000`); el análisis del log se filtrará siempre por el grupo `soc_lab`.
+- Siguiente paso: instalar `git` en `wazuh-server`, clonar este repositorio, generar el JSONL, instalar las reglas, probar con `wazuh-logtest` y reproducir el log con `scripts/replay.sh`.

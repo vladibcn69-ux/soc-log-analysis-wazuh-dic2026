@@ -1,0 +1,429 @@
+<!--
+  Reglas propias del laboratorio SOC (practica dic-2026). IDs 100100-100399.
+  Entrada: JSON Lines generado por scripts/log2jsonl.py (decodificador JSON integrado de Wazuh).
+  Campos: log_time, service, category, srcip, dstip, url_decoded, http_status, user_agent, event, result, ...
+  Estado: escritas sin probar contra un Wazuh real. Verificar con wazuh-logtest (docs/entorno.md).
+  Nota: la correlacion (frequency/timeframe) usa la hora de INGESTA; la hora real del log esta en data.log_time.
+  Wazuh se queda con la PRIMERA regla hermana que coincide: las mas especificas van antes.
+-->
+<group name="soc_lab,">
+
+  <!-- ===== Base ===== -->
+  <rule id="100100" level="0">
+    <decoded_as>json</decoded_as>
+    <field name="category" type="pcre2">.+</field>
+    <field name="log_time" type="pcre2">^\d{4}-\d\d-\d\dT</field>
+    <description>SOC lab: evento del log normalizado.</description>
+  </rule>
+
+  <!-- ===== WEB (apache / nginx) ===== -->
+  <rule id="100110" level="0">
+    <if_sid>100100</if_sid>
+    <field name="category" type="pcre2">^WEB$</field>
+    <description>SOC lab: peticion web.</description>
+  </rule>
+
+  <rule id="100111" level="10">
+    <if_sid>100110</if_sid>
+    <field name="url_decoded" type="pcre2">(?i)\$\{jndi:</field>
+    <description>Web: intento Log4Shell (JNDI) en la peticion.</description>
+    <mitre><id>T1190</id></mitre>
+    <group>attack,log4shell,</group>
+  </rule>
+
+  <rule id="100112" level="9">
+    <if_sid>100110</if_sid>
+    <field name="url_decoded" type="pcre2">(\{\{.*\}\}|\{%|\$\{[^j])</field>
+    <description>Web: posible inyeccion de plantillas (SSTI).</description>
+    <mitre><id>T1190</id></mitre>
+    <group>attack,ssti,</group>
+  </rule>
+  <rule id="100113" level="12">
+    <if_sid>100112</if_sid>
+    <field name="http_status" type="pcre2">^200$</field>
+    <description>Web: SSTI con respuesta 200: posible ejecucion/divulgacion.</description>
+    <mitre><id>T1190</id></mitre>
+    <group>attack,ssti,success,</group>
+  </rule>
+
+  <rule id="100114" level="10">
+    <if_sid>100110</if_sid>
+    <field name="url_decoded" type="pcre2">(?i)(;\s*(id|whoami|uname|cat|wget|curl)\b|\|\s*(id|whoami|cat)\b|\x60|\$\()</field>
+    <description>Web: posible inyeccion de comandos del sistema operativo.</description>
+    <mitre><id>T1059</id></mitre>
+    <group>attack,command_injection,</group>
+  </rule>
+  <rule id="100115" level="13">
+    <if_sid>100114</if_sid>
+    <field name="http_status" type="pcre2">^200$</field>
+    <description>Web: inyeccion de comandos con respuesta 200: posible ejecucion.</description>
+    <mitre><id>T1059</id></mitre>
+    <group>attack,command_injection,success,</group>
+  </rule>
+
+  <rule id="100116" level="9">
+    <if_sid>100110</if_sid>
+    <field name="url_decoded" type="pcre2">(?i)(169\.254\.169\.254|127\.0\.0\.1|localhost|file://|gopher://)</field>
+    <description>Web: posible SSRF (destino interno/metadatos en parametro).</description>
+    <mitre><id>T1190</id></mitre>
+    <group>attack,ssrf,</group>
+  </rule>
+  <rule id="100117" level="13">
+    <if_sid>100116</if_sid>
+    <field name="http_status" type="pcre2">^200$</field>
+    <description>Web: SSRF con respuesta 200: posible acceso a metadatos/servicios internos.</description>
+    <mitre><id>T1190</id></mitre>
+    <group>attack,ssrf,success,</group>
+  </rule>
+
+  <rule id="100118" level="8">
+    <if_sid>100110</if_sid>
+    <field name="url_decoded" type="pcre2">(?i)(union\s+select|'\s*or\s*'?\d|\bor\s+1\s*=\s*1|information_schema|sleep\s*\(|benchmark\()</field>
+    <description>Web: posible inyeccion SQL.</description>
+    <mitre><id>T1190</id></mitre>
+    <group>attack,sql_injection,</group>
+  </rule>
+  <rule id="100119" level="10">
+    <if_sid>100118</if_sid>
+    <field name="http_status" type="pcre2">^200$</field>
+    <description>Web: inyeccion SQL con respuesta 200 (revisar tamano de respuesta frente a la base).</description>
+    <mitre><id>T1190</id></mitre>
+    <group>attack,sql_injection,success,</group>
+  </rule>
+
+  <rule id="100120" level="6">
+    <if_sid>100110</if_sid>
+    <field name="url_decoded" type="pcre2">(?i)(&lt;script|onerror\s*=|onload\s*=|javascript:)</field>
+    <description>Web: posible XSS.</description>
+    <mitre><id>T1190</id></mitre>
+    <group>attack,xss,</group>
+  </rule>
+
+  <rule id="100121" level="8">
+    <if_sid>100110</if_sid>
+    <field name="url_decoded" type="pcre2">(\.\./|\.\.\\|php://|/etc/passwd)</field>
+    <description>Web: path traversal / LFI.</description>
+    <mitre><id>T1083</id></mitre>
+    <group>attack,path_traversal,</group>
+  </rule>
+  <rule id="100122" level="12">
+    <if_sid>100121</if_sid>
+    <field name="http_status" type="pcre2">^200$</field>
+    <description>Web: path traversal / LFI con respuesta 200: posible lectura de ficheros.</description>
+    <mitre><id>T1083</id></mitre>
+    <group>attack,path_traversal,success,</group>
+  </rule>
+
+  <rule id="100123" level="7">
+    <if_sid>100110</if_sid>
+    <field name="url_decoded" type="pcre2">(?i)[?&amp;](url|redirect|next|return|continue)=(https?:)?//</field>
+    <description>Web: redireccion abierta hacia dominio externo.</description>
+    <group>attack,open_redirect,</group>
+  </rule>
+
+  <rule id="100128" level="7">
+    <if_sid>100110</if_sid>
+    <field name="url_decoded" type="pcre2">[\r\n]</field>
+    <description>Web: posible inyeccion CRLF (salto de linea en la URL).</description>
+    <group>attack_attempt,crlf_injection,</group>
+  </rule>
+
+  <rule id="100124" level="6">
+    <if_sid>100110</if_sid>
+    <field name="url_decoded" type="pcre2">(?i)(/\.env|/\.git|\.bak\b|\.sql\b|wp-config)</field>
+    <description>Web: sondeo de ficheros sensibles.</description>
+    <mitre><id>T1083</id></mitre>
+    <group>recon,sensitive_files,</group>
+  </rule>
+  <rule id="100125" level="12">
+    <if_sid>100124</if_sid>
+    <field name="http_status" type="pcre2">^200$</field>
+    <description>Web: fichero sensible servido con 200.</description>
+    <group>attack,sensitive_files,success,</group>
+  </rule>
+
+  <rule id="100126" level="10">
+    <if_sid>100110</if_sid>
+    <field name="url_decoded" type="pcre2">^/api/users</field>
+    <field name="http_status" type="pcre2">^200$</field>
+    <field name="srcip" type="pcre2" negate="yes">^(10\.|192\.168\.|172\.(1[6-9]|2[0-9]|3[01])\.)</field>
+    <description>Web: /api/users servido a una IP externa (posible falta de autenticacion).</description>
+    <mitre><id>T1190</id></mitre>
+    <group>attack,broken_access_control,</group>
+  </rule>
+
+  <rule id="100127" level="7">
+    <if_sid>100110</if_sid>
+    <field name="user_agent" type="pcre2">(?i)(sqlmap|nikto|gobuster|dirsearch|nmap|masscan|hydra|wpscan|nuclei)</field>
+    <description>Web: agente de usuario de herramienta de ataque/escaneo.</description>
+    <mitre><id>T1046</id></mitre>
+    <group>recon,scanner,</group>
+  </rule>
+
+  <!-- ===== APP: autenticacion ===== -->
+  <rule id="100130" level="0">
+    <if_sid>100100</if_sid>
+    <field name="service" type="pcre2">^app$</field>
+    <description>SOC lab: evento de aplicacion.</description>
+  </rule>
+
+  <rule id="100200" level="0">
+    <if_sid>100130</if_sid>
+    <field name="category" type="pcre2">^AUTH$</field>
+    <description>SOC lab: evento de autenticacion.</description>
+  </rule>
+
+  <!-- Correlaciones (frequency): usan hora de ingesta; ver nota de cabecera -->
+  <rule id="100210" level="12" frequency="3" timeframe="3600">
+    <if_sid>100200</if_sid>
+    <if_matched_sid>100211</if_matched_sid>
+    <same_field>srcip</same_field>
+    <field name="result" type="pcre2">^SUCCESS$</field>
+    <description>Auth: inicio de sesion correcto tras varios fallos desde la misma IP (posible toma de cuenta).</description>
+    <mitre><id>T1110</id></mitre>
+    <group>attack,account_takeover,</group>
+  </rule>
+
+  <rule id="100211" level="4">
+    <if_sid>100200</if_sid>
+    <field name="result" type="pcre2">^FAIL$</field>
+    <description>Auth: inicio de sesion fallido.</description>
+    <mitre><id>T1110</id></mitre>
+  </rule>
+  <rule id="100212" level="10" frequency="6" timeframe="3600">
+    <if_matched_sid>100211</if_matched_sid>
+    <same_field>srcip</same_field>
+    <description>Auth: multiples fallos desde la misma IP (fuerza bruta / credential stuffing).</description>
+    <mitre><id>T1110</id></mitre>
+    <group>attack,brute_force,</group>
+  </rule>
+
+  <rule id="100213" level="8">
+    <if_sid>100200</if_sid>
+    <field name="password_hash_prefix" type="pcre2">.+</field>
+    <description>Auth: el log contiene un prefijo de hash de contrasena (mala practica y pista de password spraying).</description>
+    <mitre><id>T1110</id></mitre>
+    <group>log_hygiene,password_spraying,</group>
+  </rule>
+  <rule id="100214" level="11" frequency="4" timeframe="3600">
+    <if_matched_sid>100213</if_matched_sid>
+    <same_field>password_hash_prefix</same_field>
+    <description>Auth: misma contrasena probada desde varias IP (password spraying distribuido).</description>
+    <mitre><id>T1110</id></mitre>
+    <group>attack,password_spraying,</group>
+  </rule>
+
+  <rule id="100215" level="10">
+    <if_sid>100200</if_sid>
+    <field name="concurrent_session_from" type="pcre2">.+</field>
+    <description>Auth: sesion concurrente desde otra IP (posible cuenta comprometida).</description>
+    <mitre><id>T1078</id></mitre>
+    <group>attack,account_takeover,</group>
+  </rule>
+
+  <rule id="100216" level="6">
+    <if_sid>100200</if_sid>
+    <field name="result" type="pcre2">^DENIED$</field>
+    <description>Auth: MFA denegado por el usuario.</description>
+    <mitre><id>T1621</id></mitre>
+  </rule>
+  <rule id="100217" level="11" frequency="5" timeframe="3600">
+    <if_matched_sid>100216</if_matched_sid>
+    <same_field>user</same_field>
+    <field name="result" type="pcre2">^APPROVED$</field>
+    <description>Auth: MFA aprobado tras varias denegaciones (fatiga de MFA).</description>
+    <mitre><id>T1621</id></mitre>
+    <group>attack,mfa_fatigue,</group>
+  </rule>
+
+  <rule id="100218" level="7">
+    <if_sid>100200</if_sid>
+    <field name="mfa" type="pcre2">^pending$</field>
+    <description>Auth: sesion creada con MFA pendiente.</description>
+  </rule>
+
+  <rule id="100219" level="5">
+    <if_sid>100200</if_sid>
+    <field name="result" type="pcre2">^(LOCKED|BLOCKED)$</field>
+    <description>Auth: cuenta bloqueada o IP bloqueada por la aplicacion (control funcionando).</description>
+  </rule>
+
+  <rule id="100220" level="2">
+    <if_sid>100200</if_sid>
+    <field name="result" type="pcre2">^SUCCESS$</field>
+    <description>Auth: inicio de sesion correcto.</description>
+    <mitre><id>T1078</id></mitre>
+  </rule>
+
+  <!-- ===== APP: eventos de seguridad ===== -->
+  <rule id="100230" level="0">
+    <if_sid>100130</if_sid>
+    <field name="category" type="pcre2">^SECURITY$</field>
+    <description>SOC lab: evento de seguridad de la aplicacion.</description>
+  </rule>
+
+  <rule id="100231" level="13">
+    <if_sid>100230</if_sid>
+    <field name="event" type="pcre2">^(WEBSHELL|SUSPICIOUS_UPLOAD)$</field>
+    <description>App: subida sospechosa / webshell detectada.</description>
+    <mitre><id>T1505.003</id></mitre>
+    <group>attack,webshell,</group>
+  </rule>
+  <rule id="100232" level="11">
+    <if_sid>100230</if_sid>
+    <field name="event" type="pcre2">^(CMD_INJECTION|SSRF|SSTI|LOG4SHELL|NOSQLI|LFI|RFI|INSECURE_DESERIALIZATION|XXE)$</field>
+    <description>App: ataque de inyeccion/explotacion detectado por la aplicacion.</description>
+    <mitre><id>T1190</id></mitre>
+    <group>attack,</group>
+  </rule>
+  <rule id="100233" level="10">
+    <if_sid>100230</if_sid>
+    <field name="event" type="pcre2">^ANOMALOUS_DOWNLOAD$</field>
+    <description>App: descarga anomala (posible exfiltracion).</description>
+    <mitre><id>T1048</id></mitre>
+    <group>attack,exfiltration,</group>
+  </rule>
+  <rule id="100234" level="10">
+    <if_sid>100230</if_sid>
+    <field name="event" type="pcre2">^POSSIBLE_BOLA$</field>
+    <field name="srcip" type="pcre2" negate="yes">^(10\.|192\.168\.|172\.(1[6-9]|2[0-9]|3[01])\.)</field>
+    <description>App: posible BOLA/IDOR desde IP externa.</description>
+    <mitre><id>T1190</id></mitre>
+    <group>attack,bola,</group>
+  </rule>
+  <rule id="100235" level="4">
+    <if_sid>100230</if_sid>
+    <field name="event" type="pcre2">^POSSIBLE_BOLA$</field>
+    <description>App: posible BOLA desde IP interna (candidato a falso positivo; confirmar con el responsable).</description>
+    <group>false_positive_candidate,</group>
+  </rule>
+  <rule id="100236" level="9">
+    <if_sid>100230</if_sid>
+    <field name="severity" type="pcre2">^HIGH$</field>
+    <description>App: evento de seguridad de severidad alta.</description>
+    <group>attack,</group>
+  </rule>
+  <rule id="100237" level="7">
+    <if_sid>100230</if_sid>
+    <description>App: evento de seguridad (SQLI, XSS, traversal, escaneo, etc.).</description>
+    <group>attack_attempt,</group>
+  </rule>
+
+  <!-- ===== APP: alertas propias y administracion ===== -->
+  <rule id="100240" level="10">
+    <if_sid>100130</if_sid>
+    <field name="category" type="pcre2">^ALERT$</field>
+    <description>App: alerta propia de la aplicacion (revisar si hubo exito posterior desde la misma IP).</description>
+  </rule>
+
+  <rule id="100250" level="0">
+    <if_sid>100130</if_sid>
+    <field name="category" type="pcre2">^ADMIN$</field>
+    <description>SOC lab: accion administrativa.</description>
+  </rule>
+  <rule id="100251" level="14">
+    <if_sid>100250</if_sid>
+    <field name="setting" type="pcre2">^audit_log$</field>
+    <field name="value" type="pcre2">^disabled$</field>
+    <description>Admin: auditoria desactivada.</description>
+    <mitre><id>T1562.001</id></mitre>
+    <group>attack,defense_evasion,</group>
+  </rule>
+  <rule id="100252" level="14">
+    <if_sid>100250</if_sid>
+    <field name="action" type="pcre2">^purge_logs$</field>
+    <description>Admin: purga de logs (borrado de rastros).</description>
+    <mitre><id>T1070</id></mitre>
+    <group>attack,defense_evasion,</group>
+  </rule>
+  <rule id="100253" level="13">
+    <if_sid>100250</if_sid>
+    <field name="action" type="pcre2">^create_user$</field>
+    <field name="role" type="pcre2">^admin$</field>
+    <description>Admin: creacion de usuario administrador.</description>
+    <mitre><id>T1136</id></mitre>
+    <group>attack,persistence,</group>
+  </rule>
+  <rule id="100254" level="12">
+    <if_sid>100250</if_sid>
+    <field name="srcip" type="pcre2" negate="yes">^(10\.|192\.168\.|172\.(1[6-9]|2[0-9]|3[01])\.)</field>
+    <description>Admin: accion administrativa desde IP externa.</description>
+    <mitre><id>T1078</id></mitre>
+    <group>attack,</group>
+  </rule>
+  <rule id="100255" level="4">
+    <if_sid>100250</if_sid>
+    <description>Admin: accion administrativa desde la red interna (verificar contra ticket de cambios).</description>
+    <group>false_positive_candidate,</group>
+  </rule>
+
+  <!-- ===== SSH ===== -->
+  <rule id="100300" level="0">
+    <if_sid>100100</if_sid>
+    <field name="category" type="pcre2">^SSH$</field>
+    <description>SOC lab: evento sshd.</description>
+  </rule>
+  <rule id="100302" level="5">
+    <if_sid>100300</if_sid>
+    <field name="event" type="pcre2">^ssh_failed_password$</field>
+    <description>SSH: contrasena fallida.</description>
+    <mitre><id>T1110.001</id></mitre>
+  </rule>
+  <rule id="100303" level="10" frequency="6" timeframe="3600">
+    <if_matched_sid>100302</if_matched_sid>
+    <same_field>srcip</same_field>
+    <description>SSH: fuerza bruta (muchos fallos desde la misma IP).</description>
+    <mitre><id>T1110.001</id></mitre>
+    <group>attack,brute_force,</group>
+  </rule>
+  <rule id="100301" level="14" frequency="3" timeframe="3600">
+    <if_sid>100300</if_sid>
+    <if_matched_sid>100302</if_matched_sid>
+    <same_field>srcip</same_field>
+    <field name="event" type="pcre2">^ssh_accepted_password$</field>
+    <description>SSH: acceso aceptado tras fallos desde la misma IP (fuerza bruta exitosa).</description>
+    <mitre><id>T1110.001</id></mitre>
+    <group>attack,account_takeover,</group>
+  </rule>
+  <rule id="100304" level="9">
+    <if_sid>100300</if_sid>
+    <field name="event" type="pcre2">^ssh_accepted_password$</field>
+    <field name="user" type="pcre2">^root$</field>
+    <description>SSH: inicio de sesion de root por contrasena.</description>
+    <mitre><id>T1078</id></mitre>
+  </rule>
+
+  <!-- ===== Cortafuegos ===== -->
+  <rule id="100320" level="0">
+    <if_sid>100100</if_sid>
+    <field name="category" type="pcre2">^FIREWALL$</field>
+    <description>SOC lab: evento de cortafuegos.</description>
+  </rule>
+  <rule id="100322" level="13">
+    <if_sid>100320</if_sid>
+    <field name="fw_action" type="pcre2">^ALLOW$</field>
+    <field name="dport" type="pcre2">^(4444|1337|31337|5555|6666|9001)$</field>
+    <description>Firewall: conexion saliente permitida a puerto tipico de shell inversa / C2.</description>
+    <mitre><id>T1071</id></mitre>
+    <group>attack,c2,</group>
+  </rule>
+  <rule id="100323" level="8">
+    <if_sid>100320</if_sid>
+    <field name="fw_action" type="pcre2">^ALLOW$</field>
+    <field name="dstip" type="pcre2" negate="yes">^(10\.|192\.168\.|172\.(1[6-9]|2[0-9]|3[01])\.)</field>
+    <description>Firewall: conexion saliente permitida hacia IP externa desde la red interna.</description>
+  </rule>
+  <rule id="100321" level="3">
+    <if_sid>100320</if_sid>
+    <field name="fw_action" type="pcre2">^DROP$</field>
+    <description>Firewall: paquete bloqueado.</description>
+  </rule>
+  <rule id="100324" level="10" frequency="8" timeframe="600">
+    <if_matched_sid>100321</if_matched_sid>
+    <same_field>srcip</same_field>
+    <description>Firewall: barrido de puertos (muchos bloqueos desde la misma IP).</description>
+    <mitre><id>T1046</id></mitre>
+    <group>attack_attempt,port_scan,</group>
+  </rule>
+
+</group>

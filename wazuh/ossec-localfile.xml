@@ -1,0 +1,5 @@
+<!-- Anadir dentro de <ossec_config> en /var/ossec/etc/ossec.conf del servidor Wazuh -->
+<localfile>
+  <log_format>json</log_format>
+  <location>/var/log/soc/soc.jsonl</location>
+</localfile>
