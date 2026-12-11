@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Evalua wazuh/local_rules.xml contra el JSONL SIN Wazuh (comprobacion previa de regex y jerarquia).
 
-Limitaciones (honestas): implementa solo `if_sid`, `field` (pcre2, negate) y "primera regla hermana que coincide".
+Limitaciones (honestas): implementa solo `if_sid`, `field` (pcre2, negate) y el orden de Wazuh entre reglas
+hermanas (primero las de nivel mas alto; a igual nivel, orden del fichero).
 Las reglas de correlacion (frequency/if_matched_sid) NO se evaluan: se listan aparte.
 No sustituye a wazuh-logtest: es una red de seguridad para detectar regex rotas.
 
@@ -36,7 +37,7 @@ def match(rule, ev):
 
 
 def walk(parent, ev):
-    for rid in order:
+    for rid in sorted(order, key=lambda i: -rules[i]['level']):  # sorted es estable
         r = rules[rid]
         if r['corr'] or r['parent'] != parent:
             continue

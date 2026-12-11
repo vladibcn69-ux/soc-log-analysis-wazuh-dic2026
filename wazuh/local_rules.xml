@@ -6,7 +6,8 @@
   (internal/external) y renombra action->admin_action y user->username; la correlacion por IP usa <same_srcip />.
   Estado: escritas sin probar contra un Wazuh real. Verificar con wazuh-logtest (docs/entorno.md).
   Nota: la correlacion (frequency/timeframe) usa la hora de INGESTA; la hora real del log esta en data.log_time.
-  Wazuh se queda con la PRIMERA regla hermana que coincide: las mas especificas van antes.
+  Entre reglas hermanas Wazuh prueba primero las de NIVEL mas alto (no el orden del fichero).
+  El parser XML de Wazuh no decodifica entidades (&lt; &amp;): en las regex se usa \x3c y \x26.
 -->
 <group name="soc_lab,">
 
@@ -95,7 +96,7 @@
 
   <rule id="100120" level="6">
     <if_sid>100110</if_sid>
-    <field name="url_decoded" type="pcre2">(?i)(&lt;script|onerror\s*=|onload\s*=|javascript:)</field>
+    <field name="url_decoded" type="pcre2">(?i)(\x3cscript|onerror\s*=|onload\s*=|javascript:)</field>
     <description>Web: posible XSS.</description>
     <mitre><id>T1190</id></mitre>
     <group>attack,xss,</group>
@@ -118,7 +119,7 @@
 
   <rule id="100123" level="7">
     <if_sid>100110</if_sid>
-    <field name="url_decoded" type="pcre2">(?i)[?&amp;](url|redirect|next|return|continue)=(https?:)?//</field>
+    <field name="url_decoded" type="pcre2">(?i)[?\x26](url|redirect|next|return|continue)=(https?:)?//</field>
     <description>Web: redireccion abierta hacia dominio externo.</description>
     <group>attack,open_redirect,</group>
   </rule>
@@ -176,15 +177,6 @@
   </rule>
 
   <!-- Correlaciones (frequency): usan hora de ingesta; ver nota de cabecera -->
-  <rule id="100210" level="12" frequency="3" timeframe="3600">
-    <if_sid>100200</if_sid>
-    <if_matched_sid>100211</if_matched_sid>
-    <same_srcip />
-    <field name="result" type="pcre2">^SUCCESS$</field>
-    <description>Auth: inicio de sesion correcto tras varios fallos desde la misma IP (posible toma de cuenta).</description>
-    <mitre><id>T1110</id></mitre>
-    <group>attack,account_takeover,</group>
-  </rule>
 
   <rule id="100211" level="4">
     <if_sid>100200</if_sid>
@@ -229,14 +221,6 @@
     <description>Auth: MFA denegado por el usuario.</description>
     <mitre><id>T1621</id></mitre>
   </rule>
-  <rule id="100217" level="11" frequency="5" timeframe="3600">
-    <if_matched_sid>100216</if_matched_sid>
-    <same_field>username</same_field>
-    <field name="result" type="pcre2">^APPROVED$</field>
-    <description>Auth: MFA aprobado tras varias denegaciones (fatiga de MFA).</description>
-    <mitre><id>T1621</id></mitre>
-    <group>attack,mfa_fatigue,</group>
-  </rule>
 
   <rule id="100218" level="7">
     <if_sid>100200</if_sid>
@@ -255,6 +239,32 @@
     <field name="result" type="pcre2">^SUCCESS$</field>
     <description>Auth: inicio de sesion correcto.</description>
     <mitre><id>T1078</id></mitre>
+  </rule>
+
+  <rule id="100222" level="3">
+    <if_sid>100200</if_sid>
+    <field name="result" type="pcre2">^APPROVED$</field>
+    <description>Auth: MFA aprobado.</description>
+  </rule>
+
+  <!-- Correlacion: la regla hija necesita un padre que coincida con el evento actual (if_sid);
+       if_matched_sid solo aporta el historial. Sin if_sid, Wazuh la cuelga de la regla del historial. -->
+  <rule id="100210" level="12" timeframe="3600">
+    <if_sid>100220</if_sid>
+    <if_matched_sid>100212</if_matched_sid>
+    <same_srcip />
+    <description>Auth: inicio de sesion correcto desde una IP con fuerza bruta previa (posible toma de cuenta).</description>
+    <mitre><id>T1110</id><id>T1078</id></mitre>
+    <group>attack,account_takeover,</group>
+  </rule>
+
+  <rule id="100217" level="11" frequency="3" timeframe="600">
+    <if_sid>100222</if_sid>
+    <if_matched_sid>100216</if_matched_sid>
+    <same_field>username</same_field>
+    <description>Auth: MFA aprobado tras varias denegaciones (fatiga de MFA).</description>
+    <mitre><id>T1621</id></mitre>
+    <group>attack,mfa_fatigue,</group>
   </rule>
 
   <!-- ===== APP: eventos de seguridad ===== -->
