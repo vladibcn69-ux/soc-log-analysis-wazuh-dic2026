@@ -20,6 +20,13 @@
 | `replay3-599-lineas-filebeat-activo.png` | Tercer replay (2026-12-12, 08:49:09Z–08:49:42Z) con Filebeat ya activo tras la corrección del keystore: 599 líneas reenviadas. |
 | `alerts-json-301-soc_lab.png` | `alerts.json` en el manager: las 301 alertas del grupo `soc_lab` están presentes (no se habían perdido; el problema era solo de ingesta al indexador). |
 | `indexador-count-soc_lab-301.png` | Tras la corrección del keystore y el tercer replay: el indexador devuelve `count: 301` para `rule.groups: soc_lab`, igualando `alerts.json`. |
+| `discover-301-soc_lab.png` | Discover con `rule.groups: soc_lab` tras corregir el keystore de Filebeat: 301 eventos indexados, concentrados en el replay de las 09:49 (hora de Madrid). |
+| `overview-threat-hunting-301.png` | Threat Hunting (Dashboard), ventana 09:49:00-09:50:00: 301 alertas totales, 24 de nivel 12 o superior, evolución por nivel y top 10 de técnicas MITRE. |
+| `cadena-a-discover-28-alertas.png` | Cadena A en Discover (`data.srcip`: 203.0.113.250 o 198.51.100.250): 28 alertas; purga de logs (100252), creación de usuario administrador (100253), auditoría desactivada (100251) y acción administrativa desde IP externa (100254). |
+| `cadena-a-discover-28-alertas-scroll.png` | Continuación de la cadena A: el resto de las 28 alertas, en su mayoría escaneo web con user-agent de herramienta de ataque (100127) desde 203.0.113.250. |
+| `cadena-b-discover-16-alertas.png` | Cadena B en Discover (`data.srcip`: 198.51.100.77, 203.0.113.77 o 10.10.20.15): 16 alertas; webshell subida (100231), path traversal con respuesta 200 (100122), conexión saliente a puerto de shell inversa / C2 (100322) e inicio de sesión correcto tras fuerza bruta (100210). |
+| `cadena-b-discover-16-alertas-scroll.png` | Continuación de la cadena B: intentos fallidos de inicio de sesión (100211) y alerta de credential stuffing (100212) desde 198.51.100.77. |
+| `mitre-attack-dashboard.png` | Módulo MITRE ATT&CK (Dashboard), misma ventana: tácticas principales (Discovery, Initial Access, Credential Access, Persistence, Defense Evasion) y técnicas (Network Service Discovery, Exploit Public-Facing Application, Brute Force, File and Directory Discovery, Password Guessing). |
 
 Reglas corregidas tras estas pruebas: campos estáticos de Wazuh (`srcip`, `dstip`, `action`, `user`), entidades XML no decodificadas por el parser (`&lt;` → `\x3c`), regla 100217 sin `if_sid` y regla 100210 rediseñada. Detalle completo en `Bitacora.md` (2026-12-11) y `docs/decisiones.md`.
 
