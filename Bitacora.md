@@ -51,3 +51,4 @@ Formato: fecha · qué se hizo · decisiones · bloqueos.
 - Evidencias en `evidencias/wazuh/`: `indexador-count-soc_lab-0.png`, `filebeat-401-log-1.png`, `filebeat-401-log-2.png`, `filebeat-401-log-3.png`, `replay3-599-lineas-filebeat-activo.png`, `alerts-json-301-soc_lab.png`, `indexador-count-soc_lab-301.png`.
 - Capturas del panel para el informe, todas con la ventana del tercer replay (09:49:00-09:50:00, hora de Madrid): Discover con las 301 alertas, Threat Hunting (301 totales, 24 de nivel 12 o superior), cadena A (28 alertas), cadena B (16 alertas) y el módulo MITRE ATT&CK. Guardadas en `evidencias/wazuh/`.
 - Pendiente: informe técnico, informe administrativo, presentación y glosario de defensa.
+- Estructura del informe técnico acordada (12 apartados), guardada en `informe/README.md`. Próxima sesión: lunes, redacción del informe.
