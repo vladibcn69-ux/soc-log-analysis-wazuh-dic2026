@@ -13,6 +13,13 @@
 | `2026-12-11_volodymyr_wazuh-log-hash-jsonl-599.png` | Tras la corrección: SHA-256 del log en el servidor = `fa321238…` (idéntico al original); conversión a 599 líneas JSON Lines. |
 | `2026-12-11_volodymyr_wazuh-logtest-correlacion-ok.png` | `wazuh-logtest` tras corregir los fallos de correlación: 100210 (éxito tras fuerza bruta) en dos IP, 100217 (fatiga de MFA) y 3 alertas XSS (100120), incluida la variante `<script>` que antes no se detectaba. |
 | `2026-12-11_volodymyr_wazuh-replay2-301-alertas.png` | Segunda reproducción (reglas ya corregidas): 599 líneas, 301 alertas del grupo `soc_lab` (291 + 7 XSS + 2 toma de cuenta + 1 fatiga de MFA). |
+| `indexador-count-soc_lab-0.png` | Tras cambiar la contraseña de `admin`: el indexador devuelve `count: 0` para `rule.groups: soc_lab` pese a que `alerts.json` ya tenía las alertas; síntoma del 401 de Filebeat (keystore con la contraseña antigua). |
+| `filebeat-401-log-1.png` | `filebeat` log (08:36Z–08:45Z): reintentos fallidos con `401 Unauthorized` al conectar con el indexador (intentos 8 a 19), tras el cambio de contraseña de `admin`. |
+| `filebeat-401-log-2.png` | `filebeat` log (08:45Z–08:55Z): mismos errores `401 Unauthorized` (intentos 19 a 31); el cosechador de `alerts.json` se cierra por `close_inactive` y se reabre, pero la publicación sigue fallando. |
+| `filebeat-401-log-3.png` | `filebeat` log (08:56Z–09:04Z): los `401 Unauthorized` continúan (intentos 32 a 43); filebeat sigue activo pero sin poder publicar, antes de actualizar el keystore. |
+| `replay3-599-lineas-filebeat-activo.png` | Tercer replay (2026-12-12, 08:49:09Z–08:49:42Z) con Filebeat ya activo tras la corrección del keystore: 599 líneas reenviadas. |
+| `alerts-json-301-soc_lab.png` | `alerts.json` en el manager: las 301 alertas del grupo `soc_lab` están presentes (no se habían perdido; el problema era solo de ingesta al indexador). |
+| `indexador-count-soc_lab-301.png` | Tras la corrección del keystore y el tercer replay: el indexador devuelve `count: 301` para `rule.groups: soc_lab`, igualando `alerts.json`. |
 
 Reglas corregidas tras estas pruebas: campos estáticos de Wazuh (`srcip`, `dstip`, `action`, `user`), entidades XML no decodificadas por el parser (`&lt;` → `\x3c`), regla 100217 sin `if_sid` y regla 100210 rediseñada. Detalle completo en `Bitacora.md` (2026-12-11) y `docs/decisiones.md`.
 
