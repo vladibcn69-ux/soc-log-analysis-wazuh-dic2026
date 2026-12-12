@@ -1,0 +1,19 @@
+# Evidencias de pruebas y carga en Wazuh
+
+| Fichero | Qué muestra |
+|---|---|
+| `2026-12-11_volodymyr_wazuh-reglas-config-ok.png` | `git pull` trae el conversor y las reglas corregidos; `wazuh-analysisd -t` acepta las 58 reglas sin error. |
+| `2026-12-11_volodymyr_wazuh-error-campo-estatico.png` | Error inicial de `wazuh-analysisd -t`: «Failure to read rule 100126. Field 'srcip' is static» (campos estáticos usados en `<field>`). |
+| `2026-12-11_volodymyr_wazuh-ossec-log-error-y-correccion.png` | `ossec.log`: la carga fallida por el campo estático (17:05) y, tras la corrección, la carga correcta de las reglas (17:15). |
+| `2026-12-11_volodymyr_wazuh-logtest-log4shell.png` | `wazuh-logtest` sobre una línea de prueba: decodificador `json`, `srcip` relleno, regla 100111 (Log4Shell/JNDI), MITRE T1190. |
+| `2026-12-11_volodymyr_wazuh-logtest-4-reglas.png` | `wazuh-logtest` sobre 4 líneas más: 100110 (web normal), 100302 (SSH, contraseña fallida), 100322 (firewall, conexión saliente a puerto 4444), 100252 (`purge_logs`). |
+| `2026-12-11_volodymyr_wazuh-logcollector-soc-jsonl.png` | Bloque `localfile` añadido a `ossec.conf`; `wazuh-logcollector -t` correcto; el log confirma `Analyzing file: '/var/log/soc/soc.jsonl'`. |
+| `2026-12-11_volodymyr_wazuh-replay-599-alertas-291.png` | Primera reproducción del log (599 líneas) con las reglas sin corregir: 291 alertas del grupo `soc_lab`. |
+| `2026-12-11_volodymyr_wazuh-git-clone-hash-lf.png` | Primer `git clone` en `wazuh-server`: el SHA-256 del log no coincide con el original (`bb1efd6f…` vs `fa321238…`) por la conversión de fin de línea CRLF→LF de git; corregido después con `.gitattributes`. |
+| `2026-12-11_volodymyr_wazuh-log-hash-jsonl-599.png` | Tras la corrección: SHA-256 del log en el servidor = `fa321238…` (idéntico al original); conversión a 599 líneas JSON Lines. |
+| `2026-12-11_volodymyr_wazuh-logtest-correlacion-ok.png` | `wazuh-logtest` tras corregir los fallos de correlación: 100210 (éxito tras fuerza bruta) en dos IP, 100217 (fatiga de MFA) y 3 alertas XSS (100120), incluida la variante `<script>` que antes no se detectaba. |
+| `2026-12-11_volodymyr_wazuh-replay2-301-alertas.png` | Segunda reproducción (reglas ya corregidas): 599 líneas, 301 alertas del grupo `soc_lab` (291 + 7 XSS + 2 toma de cuenta + 1 fatiga de MFA). |
+
+Reglas corregidas tras estas pruebas: campos estáticos de Wazuh (`srcip`, `dstip`, `action`, `user`), entidades XML no decodificadas por el parser (`&lt;` → `\x3c`), regla 100217 sin `if_sid` y regla 100210 rediseñada. Detalle completo en `Bitacora.md` (2026-12-11) y `docs/decisiones.md`.
+
+Las 301 alertas de la segunda pasada están exportadas en `evidencias/wazuh/alertas_replay2.jsonl` y son la base de `clasificacion.md`.
