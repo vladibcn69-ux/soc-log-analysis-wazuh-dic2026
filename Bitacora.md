@@ -52,3 +52,8 @@ Formato: fecha · qué se hizo · decisiones · bloqueos.
 - Capturas del panel para el informe, todas con la ventana del tercer replay (09:49:00-09:50:00, hora de Madrid): Discover con las 301 alertas, Threat Hunting (301 totales, 24 de nivel 12 o superior), cadena A (28 alertas), cadena B (16 alertas) y el módulo MITRE ATT&CK. Guardadas en `evidencias/wazuh/`.
 - Pendiente: informe técnico, informe administrativo, presentación y glosario de defensa.
 - Estructura del informe técnico acordada (12 apartados), guardada en `informe/README.md`. Próxima sesión: lunes, redacción del informe.
+
+## 2026-12-14
+- Tras el arranque de la VM, `wazuh-manager` quedó en `failed` (`Result: timeout`): systemd no esperó el arranque completo y terminó el proceso. Resuelto con `systemctl stop` + `wazuh-control stop` + `systemctl start`. Comportamiento conocido: comprobar `systemctl is-active wazuh-manager` tras encender la máquina.
+- Redactado el informe técnico completo (12 apartados) en `informe/informe-tecnico.md`: resumen ejecutivo, metodología, arquitectura, reglas propias, resultados (301 alertas), cadenas de ataque A y B con cronología, otros hallazgos, falsos positivos, incidencias del análisis, 24 recomendaciones y anexos.
+- Pendiente: informe administrativo, versión reducida para la entrega, presentación y glosario de defensa.
