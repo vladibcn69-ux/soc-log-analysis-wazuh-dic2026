@@ -56,4 +56,5 @@ Formato: fecha · qué se hizo · decisiones · bloqueos.
 ## 2026-12-14
 - Tras el arranque de la VM, `wazuh-manager` quedó en `failed` (`Result: timeout`): systemd no esperó el arranque completo y terminó el proceso. Resuelto con `systemctl stop` + `wazuh-control stop` + `systemctl start`. Comportamiento conocido: comprobar `systemctl is-active wazuh-manager` tras encender la máquina.
 - Redactado el informe técnico completo (12 apartados) en `informe/informe-tecnico.md`: resumen ejecutivo, metodología, arquitectura, reglas propias, resultados (301 alertas), cadenas de ataque A y B con cronología, otros hallazgos, falsos positivos, incidencias del análisis, 24 recomendaciones y anexos.
+- Redactado el informe administrativo (`informe/informe-administrativo.md`): resumen del incidente sin detalle técnico, impacto en el negocio con las obligaciones del RGPD (48 210 registros, plazo de 72 h), cronología resumida, estado actual, plan de acción en tres horizontes, punto pendiente de confirmación (F-06) y riesgo residual.
 - Pendiente: informe administrativo, versión reducida para la entrega, presentación y glosario de defensa.
