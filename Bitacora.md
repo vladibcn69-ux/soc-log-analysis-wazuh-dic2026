@@ -66,3 +66,4 @@ Formato: fecha · qué se hizo · decisiones · bloqueos.
 - Estructura de la presentación acordada: 12 diapositivas para 10 minutos más 2 de reserva, con la lógica del trabajo al principio (3 diapositivas) y el resto dedicado a las cadenas de ataque.
 - Presentación generada en `informe/presentacion.pdf` (14 diapositivas, mismo diseño que la del proyecto crAPI): encargo, método, laboratorio, reglas, cifras, línea temporal del incidente, cadena A, cadena B, huecos de detección, conclusiones, entregables y dos diapositivas de reserva (incidencias del análisis y detalles que confirman las cadenas).
 - Pendiente: visual HTML interactivo de las cadenas de ataque y glosario de defensa (este último no se publica en el repositorio).
+- Inicio de la revisión final: repaso de las dos cadenas de ataque paso a paso y verificación de las cifras citadas en los informes.
