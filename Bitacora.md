@@ -64,6 +64,7 @@ Formato: fecha · qué se hizo · decisiones · bloqueos.
 ## 2026-12-15
 - Al arrancar la VM, `wazuh-manager` volvió a quedar en `failed` (`Result: timeout`); resuelto con el mismo procedimiento del día anterior (`systemctl stop` + `wazuh-control stop` + `systemctl start`). Confirmado como comportamiento recurrente tras parada larga.
 - Estructura de la presentación acordada: 12 diapositivas para 10 minutos más 2 de reserva, con la lógica del trabajo al principio (3 diapositivas) y el resto dedicado a las cadenas de ataque.
-- Presentación generada en `informe/presentacion.pdf` (14 diapositivas, mismo diseño que la del proyecto crAPI): encargo, método, laboratorio, reglas, cifras, línea temporal del incidente, cadena A, cadena B, huecos de detección, conclusiones, entregables y dos diapositivas de reserva (incidencias del análisis y detalles que confirman las cadenas).
-- Pendiente: visual HTML interactivo de las cadenas de ataque y glosario de defensa (este último no se publica en el repositorio).
+- Presentación generada en `informe/presentacion.pdf` (22 diapositivas, mismo diseño que la del proyecto crAPI): encargo, método, laboratorio, reglas, cifras y línea temporal del incidente; después, cada cadena de ataque con una diapositiva de resumen y cinco de detalle paso a paso, con el registro original, las reglas que dispararon y la lectura del hecho; cierra con los huecos de detección, las conclusiones y los entregables.
+- Descartadas las dos diapositivas de reserva previstas: las incidencias del entorno de trabajo desvían la atención del análisis, y los detalles probatorios quedan ya integrados en las diapositivas de detalle de cada cadena.
 - Inicio de la revisión final: repaso de las dos cadenas de ataque paso a paso y verificación de las cifras citadas en los informes.
+- Pendiente para el 16-18/12: revisión de coherencia del repositorio, preparación de la defensa oral y entrega.
