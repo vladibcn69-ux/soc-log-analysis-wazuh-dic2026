@@ -60,3 +60,9 @@ Formato: fecha · qué se hizo · decisiones · bloqueos.
 - Redactada la versión reducida para la entrega (`informe/informe-resumen.md`, 3 páginas): encargo, método, cifras, las dos cadenas, seis hallazgos, cinco recomendaciones prioritarias y guía de la documentación completa.
 - Generados los PDF de los tres informes con pandoc + xelatex (técnico 23 páginas, administrativo 5, resumen 3) y añadidos al repositorio para que puedan leerse sin renderizar el markdown.
 - Pendiente: presentación y visual HTML interactivo de las cadenas de ataque (previsto para el 15/12).
+
+## 2026-12-15
+- Al arrancar la VM, `wazuh-manager` volvió a quedar en `failed` (`Result: timeout`); resuelto con el mismo procedimiento del día anterior (`systemctl stop` + `wazuh-control stop` + `systemctl start`). Confirmado como comportamiento recurrente tras parada larga.
+- Estructura de la presentación acordada: 12 diapositivas para 10 minutos más 2 de reserva, con la lógica del trabajo al principio (3 diapositivas) y el resto dedicado a las cadenas de ataque.
+- Presentación generada en `informe/presentacion.pdf` (14 diapositivas, mismo diseño que la del proyecto crAPI): encargo, método, laboratorio, reglas, cifras, línea temporal del incidente, cadena A, cadena B, huecos de detección, conclusiones, entregables y dos diapositivas de reserva (incidencias del análisis y detalles que confirman las cadenas).
+- Pendiente: visual HTML interactivo de las cadenas de ataque y glosario de defensa (este último no se publica en el repositorio).
