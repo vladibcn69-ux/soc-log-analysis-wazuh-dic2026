@@ -75,3 +75,5 @@ Formato: fecha · qué se hizo · decisiones · bloqueos.
 - Añadido a `README.md` un apartado de resultado con las cifras principales y enlaces a la clasificación y a los informes.
 - Precisada la cifra de reglas en los informes y en `wazuh/README.md`: 59 reglas propias, de las cuales 51 generan alerta y 8 son estructurales (nivel 0). Regenerados los PDF del informe técnico y del resumen.
 - Corregida en el informe técnico la referencia abreviada `filebeat-401-log-1/2/3.png`, que no correspondía a ningún fichero real, por los tres nombres completos.
+- Preparación de la defensa oral: repaso del guion diapositiva a diapositiva, comprobación de que cada cifra citada en la exposición coincide con la del informe técnico, y repaso de las respuestas a las preguntas previsibles sobre la elección de la herramienta, el método de clasificación de incidentes y las limitaciones del análisis.
+- Pendiente para el 17-18/12: última revisión y entrega el viernes 18 de diciembre.
