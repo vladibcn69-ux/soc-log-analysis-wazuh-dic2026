@@ -18,7 +18,7 @@ Se eligió **Wazuh 4.14.11**, desplegado en una máquina virtual propia junto a 
 
 El registro usa un formato propio que los decodificadores integrados no reconocen, de modo que se escribió un conversor (`scripts/log2jsonl.py`) que lo normaliza a JSON Lines conservando la hora original de cada evento y la línea íntegra, y que se detiene ante cualquier línea desconocida para que nada se descarte en silencio.
 
-Sobre esa base se escribieron **59 reglas de detección propias**, agrupadas por tipo de ataque, que distinguen el intento del éxito según el código de respuesta y que correlacionan eventos entre sí: fuerza bruta seguida de acceso correcto, fatiga de MFA, password spraying, barrido de puertos. Cada regla se verificó individualmente con `wazuh-logtest` antes de la carga completa.
+Sobre esa base se escribieron **59 reglas propias** —51 con nivel de alerta y 8 estructurales—, agrupadas por tipo de ataque, que distinguen el intento del éxito según el código de respuesta y que correlacionan eventos entre sí: fuerza bruta seguida de acceso correcto, fatiga de MFA, password spraying, barrido de puertos. Cada regla se verificó individualmente con `wazuh-logtest` antes de la carga completa.
 
 La reproducción del registro generó **301 alertas**, que se revisaron una por una contrastándolas siempre con las líneas originales, no solo con la alerta.
 
@@ -73,7 +73,7 @@ Durante el propio análisis se produjeron además tres incidencias instructivas 
 | `informe/informe-administrativo.md` | Informe para dirección: impacto en el negocio, obligaciones del RGPD, plan de acción y riesgo residual |
 | `clasificacion.md` | Tabla maestra: los 39 incidentes clasificados uno a uno, con evidencia y reglas |
 | `Bitacora.md` | Registro diario del trabajo y de las decisiones |
-| `wazuh/local_rules.xml` | Las 59 reglas de detección |
+| `wazuh/local_rules.xml` | Las 59 reglas propias |
 | `scripts/` | Conversor, comprobador de reglas y script de reproducción |
 | `evidencias/` | Capturas de todas las fases del trabajo |
 

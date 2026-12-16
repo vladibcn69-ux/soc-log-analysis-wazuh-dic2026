@@ -8,7 +8,7 @@ Repositorio: `soc-log-analysis-wazuh-dic2026`
 
 ## 1. Resumen ejecutivo
 
-Se ha analizado un registro de actividad de 599 líneas que recoge dos horas de funcionamiento (10 de diciembre de 2026, de 08:00 a 09:57 UTC) de cinco servicios de una misma plataforma: dos servidores web, la propia aplicación, el acceso remoto por SSH y el cortafuegos perimetral. El registro se cargó en Wazuh, un sistema de monitorización de seguridad (SIEM) de código abierto, con un juego de 59 reglas de detección escritas para este caso. La carga generó **301 alertas**, que se han revisado una por una contrastándolas con las líneas originales del registro.
+Se ha analizado un registro de actividad de 599 líneas que recoge dos horas de funcionamiento (10 de diciembre de 2026, de 08:00 a 09:57 UTC) de cinco servicios de una misma plataforma: dos servidores web, la propia aplicación, el acceso remoto por SSH y el cortafuegos perimetral. El registro se cargó en Wazuh, un sistema de monitorización de seguridad (SIEM) de código abierto, con un juego de 59 reglas escritas para este caso. La carga generó **301 alertas**, que se han revisado una por una contrastándolas con las líneas originales del registro.
 
 De esas 301 alertas se desprenden **16 ataques reales con impacto, 17 intentos que no causaron daño y 6 falsos positivos**, estos últimos actividad legítima de la propia organización. Dos de los ataques son cadenas completas que llegaron hasta el final. En la primera, un atacante adivinó la contraseña de la cuenta de administración, descargó la base de datos de clientes —48 210 registros—, se creó una segunda cuenta de administrador para conservar el acceso, desactivó el registro de auditoría y, veinte minutos después, volvió desde otra dirección con esa cuenta nueva y borró los registros del sistema. En la segunda, el atacante obtuvo la contraseña de una empleada probando credenciales filtradas de otros servicios, subió un fichero malicioso disfrazado de imagen de perfil, ejecutó órdenes en el servidor, leyó el fichero de configuración con las claves de la aplicación y abrió un canal de comunicación permanente hacia el exterior. A ello se suma un acceso con permisos de administrador al sistema operativo por SSH, también por contraseña adivinada.
 
@@ -49,7 +49,7 @@ Se eligió **Wazuh 4.14.11** (SIEM/XDR de código abierto). Las razones, y las a
 El análisis siguió seis pasos, cada uno con su evidencia guardada en el momento:
 
 1. **Normalización.** El registro usa un prefijo propio (hora y servicio) delante de cuatro formatos distintos —acceso web, `sshd`, pares `clave=valor` de la aplicación y cortafuegos—, que los decodificadores integrados de Wazuh no reconocen. El script `scripts/log2jsonl.py` lo convierte a JSON Lines (un evento por línea) para aprovechar el decodificador JSON integrado. Conserva la hora original en `log_time`, porque Wazuh usa por defecto la hora de ingesta, y la línea íntegra en `raw`, para poder volver siempre al original. El script **se detiene** si encuentra una línea que no reconoce: así ninguna línea se descarta en silencio.
-2. **Escritura de las reglas.** 59 reglas propias en `wazuh/local_rules.xml`, todas con la etiqueta de grupo `soc_lab` (apartado 4).
+2. **Escritura de las reglas.** 59 reglas propias en `wazuh/local_rules.xml`, todas con la etiqueta de grupo `soc_lab` (apartado 4): 51 generan alerta y 8 son estructurales.
 3. **Comprobación previa sin Wazuh.** `scripts/check_rules.py` evalúa las reglas contra el JSONL y predice qué alertas deberían salir. Sirve para detectar errores antes de tocar el servidor.
 4. **Carga y verificación unitaria.** Las reglas se copian a `/var/ossec/etc/rules/soc_lab_rules.xml` —fichero propio, sin tocar el `local_rules.xml` de Wazuh— y se valida la configuración con `wazuh-analysisd -t`. Cada detección dudosa se prueba línea a línea con `wazuh-logtest`.
 5. **Ingesta completa (*replay*).** `scripts/replay.sh` vuelca el JSONL línea a línea en `/var/log/soc/soc.jsonl`, que el `logcollector` de Wazuh vigila. El resultado son 301 alertas del grupo `soc_lab`, exportadas a `evidencias/wazuh/alertas_replay2.jsonl`.
@@ -116,6 +116,8 @@ Las reglas integradas de Wazuh están pensadas para formatos estándar y no cubr
 | 100250–100255 | Administración | Exportación de usuarios, creación de cuentas, cambios de configuración, desactivación de auditoría, purga de registros, acción administrativa desde IP externa |
 | 100300–100304 | SSH | Contraseña fallida, usuario inexistente, fuerza bruta, acceso correcto, acceso de `root` |
 | 100320–100324 | Cortafuegos | Paquete bloqueado, conexión saliente permitida a puertos típicos de shell inversa, barrido de puertos |
+
+A estas seis familias se suman **ocho reglas estructurales de nivel 0**, que no generan alerta: `100100` ancla el decodificador JSON y valida que el evento trae hora y categoría, `100130` agrupa los eventos de la aplicación, y las seis restantes encabezan cada familia. Sirven de padre a las demás y son las que hacen posible la correlación. En total, **59 reglas, de las cuales 51 producen alerta**.
 
 Tres criterios guiaron la escritura:
 
@@ -446,7 +448,7 @@ La corrección fue actualizar ese almacén (`filebeat keystore add password --st
 
 La lección es doble, y aplicable a cualquier SOC. **Primera: «el servicio está activo» no significa «el servicio está funcionando».** Filebeat corría, consumía CPU y reintentaba sin parar; lo único que no hacía era su trabajo. **Segunda: un cambio de contraseña rutinario dejó ciega la plataforma de monitorización durante veinte horas sin generar ninguna alarma.** En un entorno real, un atacante con acceso a ese cambio tendría ahí una forma discreta de apagar la vigilancia. Conviene vigilar la propia canalización de ingesta: una alerta por ausencia de eventos durante un periodo dado habría detectado el problema en minutos.
 
-Evidencias: `indexador-count-soc_lab-0.png`, `filebeat-401-log-1/2/3.png`, `alerts-json-301-soc_lab.png`, `replay3-599-lineas-filebeat-activo.png` e `indexador-count-soc_lab-301.png`.
+Evidencias: `indexador-count-soc_lab-0.png`, `filebeat-401-log-1.png`, `filebeat-401-log-2.png`, `filebeat-401-log-3.png`, `alerts-json-301-soc_lab.png`, `replay3-599-lineas-filebeat-activo.png` e `indexador-count-soc_lab-301.png`.
 
 ### 10.3 El gestor no arrancó tras una parada prolongada
 
@@ -531,7 +533,7 @@ Un analista que atienda primero esas 24 alertas reconstruye ambas cadenas comple
 | `scripts/log2jsonl.py` | Conversión del registro a JSON Lines |
 | `scripts/check_rules.py` | Comprobación de reglas sin Wazuh |
 | `scripts/replay.sh` | Reproducción del registro hacia el recolector |
-| `wazuh/local_rules.xml` | Las 59 reglas propias |
+| `wazuh/local_rules.xml` | Las 59 reglas propias (51 con nivel de alerta, 8 estructurales) |
 | `wazuh/ossec-localfile.xml` | Bloque de configuración del `localfile` |
 | `evidencias/preparacion/` | Capturas del despliegue del laboratorio |
 | `evidencias/wazuh/` | Capturas de las pruebas, la ingesta y el panel |
@@ -544,7 +546,7 @@ Un analista que atienda primero esas 24 alertas reconstruye ambas cadenas comple
 
 **Reglas e ingesta** (`evidencias/wazuh/`): error de campo estático y su corrección, pruebas con `wazuh-logtest`, configuración del recolector, primera reproducción (291 alertas), verificación de la integridad del registro, corrección de la correlación, segunda reproducción (301 alertas).
 
-**Incidencia de ingesta**: `indexador-count-soc_lab-0.png`, `filebeat-401-log-1/2/3.png`, `replay3-599-lineas-filebeat-activo.png`, `alerts-json-301-soc_lab.png`, `indexador-count-soc_lab-301.png`.
+**Incidencia de ingesta**: `indexador-count-soc_lab-0.png`, `filebeat-401-log-1.png`, `filebeat-401-log-2.png`, `filebeat-401-log-3.png`, `replay3-599-lineas-filebeat-activo.png`, `alerts-json-301-soc_lab.png`, `indexador-count-soc_lab-301.png`.
 
 **Panel** (ventana 09:49:00–09:50:00 del 12 de diciembre, hora de Madrid): `discover-301-soc_lab.png`, `overview-threat-hunting-301.png`, `cadena-a-discover-28-alertas.png` y su continuación, `cadena-b-discover-16-alertas.png` y su continuación, `mitre-attack-dashboard.png`.
 

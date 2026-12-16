@@ -15,4 +15,4 @@ Cargar un log de distintos servicios en un sistema a elección y descubrir: ataq
 - Repositorio GitHub con evidencias y documentación.
 - Informe técnico y administrativo.
 - Presentación oral.
-- Fecha de entrega: **pendiente de confirmar con David**.
+- Fecha de entrega: **viernes 18 de diciembre de 2026** (confirmada con David el 11/12).

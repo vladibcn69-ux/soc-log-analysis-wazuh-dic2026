@@ -11,6 +11,17 @@ Cargar un log de varios servicios en un sistema de monitorización de seguridad 
 3. identificar los **falsos positivos** (actividad legítima mal alertada),
 4. proponer mejoras de detección y control.
 
+## Resultado
+De las 599 líneas del log, Wazuh generó **301 alertas** con las reglas propias escritas para esta práctica. Revisadas una a una contra las líneas originales:
+
+| Clasificación | Nº |
+|---|---|
+| Ataques reales (con impacto) | **16** |
+| Intentos sin daño | **17** |
+| Falsos positivos | **6** |
+
+Dos de los ataques son cadenas completas: la toma del panel de administración —48 210 registros de clientes exportados, cuenta de administrador creada, auditoría desactivada y registros purgados— y el compromiso de un servidor que termina en webshell y canal de mando y control. El detalle incidente por incidente está en [`clasificacion.md`](clasificacion.md); el análisis completo, en [`informe/`](informe/).
+
 ## Herramienta elegida
 **Wazuh** (SIEM/XDR de código abierto). Motivos y alternativas descartadas: [`docs/decisiones.md`](docs/decisiones.md).
 
@@ -32,7 +43,7 @@ datos/                Log original entregado (con hash SHA-256)
 scripts/              Conversión del log a JSON Lines, comprobación de reglas, replay
 wazuh/                Reglas propias (local_rules.xml) y bloque de configuración del localfile
 evidencias/           Capturas y salidas en bruto (preparacion, wazuh)
-informe/              Informe final
+informe/              Informe técnico y administrativo, resumen de entrega y presentación
 ```
 
 ## Reglas de trabajo
@@ -42,4 +53,5 @@ informe/              Informe final
 4. El log es material de la práctica (datos sintéticos, rangos de IP de documentación). No se prueba nada contra sistemas reales.
 
 ## Estado
-Ver [`Bitacora.md`](Bitacora.md). Análisis pendiente de realizar en Wazuh.
+Trabajo terminado. Entrega prevista: viernes 18 de diciembre de 2026.
+Registro diario del trabajo y de las decisiones: [`Bitacora.md`](Bitacora.md).
