@@ -68,3 +68,10 @@ Formato: fecha · qué se hizo · decisiones · bloqueos.
 - Descartadas las dos diapositivas de reserva previstas: las incidencias del entorno de trabajo desvían la atención del análisis, y los detalles probatorios quedan ya integrados en las diapositivas de detalle de cada cadena.
 - Inicio de la revisión final: repaso de las dos cadenas de ataque paso a paso y verificación de las cifras citadas en los informes.
 - Pendiente para el 16-18/12: revisión de coherencia del repositorio, preparación de la defensa oral y entrega.
+
+## 2026-12-16
+- Revisión de coherencia del repositorio: verificación cruzada de las cifras entre `clasificacion.md`, los tres informes y la presentación; comprobación de que toda captura referenciada existe y de que toda captura existente está referenciada (37 de 37); numeración de incidentes completa (R-01…R-16, I-01…I-17, F-01…F-06) y todos los identificadores de regla citados presentes en `local_rules.xml`.
+- Corregidos seis puntos del repositorio que seguían describiendo el trabajo como no realizado: (1) el estado final y (2) la descripción de la carpeta `informe/`, ambos en `README.md`; (3) `informe/README.md`; (4) `wazuh/README.md`; (5) `ALCANCE.md`, con la fecha de entrega ya confirmada; y (6) `evidencias/preparacion/README.md`.
+- Añadido a `README.md` un apartado de resultado con las cifras principales y enlaces a la clasificación y a los informes.
+- Precisada la cifra de reglas en los informes y en `wazuh/README.md`: 59 reglas propias, de las cuales 51 generan alerta y 8 son estructurales (nivel 0). Regenerados los PDF del informe técnico y del resumen.
+- Corregida en el informe técnico la referencia abreviada `filebeat-401-log-1/2/3.png`, que no correspondía a ningún fichero real, por los tres nombres completos.

@@ -1,8 +1,13 @@
 # Informes
 
-Pendientes de redacción: informe técnico, informe administrativo, presentación y glosario de defensa.
+| Documento | Contenido |
+|---|---|
+| `informe-tecnico.md` · `.pdf` | Informe técnico completo, 12 apartados (23 páginas) |
+| `informe-administrativo.md` · `.pdf` | Informe para dirección: impacto, RGPD, plan de acción y riesgo residual (5 páginas) |
+| `informe-resumen.md` · `.pdf` | Versión reducida para la entrega (3 páginas) |
+| `presentacion.pdf` | Presentación de defensa, 22 diapositivas |
 
-## Estructura acordada del informe técnico (2026-12-12)
+## Estructura del informe técnico
 
 1. Resumen ejecutivo — qué ocurrió, en tres párrafos, sin detalle técnico.
 2. Alcance y metodología — el log, el SIEM elegido, las reglas propias y cómo se verificó cada detección.

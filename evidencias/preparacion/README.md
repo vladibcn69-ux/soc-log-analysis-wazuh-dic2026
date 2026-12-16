@@ -15,4 +15,4 @@
 | `2026-12-11_volodymyr_wazuh-dashboard-inicio.png` | Overview antes del cambio de contraseña: 0 critical, 0 high, 5 medium, 56 low (últimas 24 h). |
 | `2026-12-11_volodymyr_wazuh-dashboard-tras-cambio-clave.png` | Overview después del cambio de contraseña y reinicio del panel: 0 critical, 0 high, 5 medium, 70 low (últimas 24 h). |
 
-Pendientes: instalar `git` en `wazuh-server`, generar el JSONL, instalar las reglas y probar con `wazuh-logtest` (ver `evidencias/wazuh/`).
+Continuación: la instalación de las reglas, las pruebas con `wazuh-logtest` y la ingesta completa del log están documentadas en `evidencias/wazuh/`.
