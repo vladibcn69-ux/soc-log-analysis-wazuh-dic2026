@@ -77,3 +77,12 @@ Formato: fecha · qué se hizo · decisiones · bloqueos.
 - Corregida en el informe técnico la referencia abreviada `filebeat-401-log-1/2/3.png`, que no correspondía a ningún fichero real, por los tres nombres completos.
 - Preparación de la defensa oral: repaso del guion diapositiva a diapositiva, comprobación de que cada cifra citada en la exposición coincide con la del informe técnico, y repaso de las respuestas a las preguntas previsibles sobre la elección de la herramienta, el método de clasificación de incidentes y las limitaciones del análisis.
 - Pendiente para el 17-18/12: última revisión y entrega el viernes 18 de diciembre.
+
+## 2026-12-17
+- Limpieza del repositorio tras la fusión del PR #17: eliminadas las ocho ramas ya fusionadas (`bitacora/revision-final`, `evidencias/capturas-panel`, `evidencias/filebeat-401`, `informe/administrativo`, `informe/estructura`, `informe/presentacion`, `informe/resumen-y-pdf`, `revision/coherencia`). En `origin` queda únicamente `main`.
+- Verificación de tres puntos del análisis directamente contra el registro original:
+  - **Alcance de la desactivación de la auditoría (09:34:18).** El registro analizado siguió recogiendo eventos posteriores de la aplicación, incluida la propia purga de las 09:55:08. No existe en el registro ninguna línea que vuelva a activar la auditoría, en coherencia con la recomendación 4 del informe técnico.
+  - **Decisiones del cortafuegos.** Diecisiete en total: dieciséis bloqueos de tráfico entrante durante el barrido de puertos de las 09:20 y una única conexión saliente permitida (09:24:31, puerto 4444). Confirma una política asimétrica —filtrado de entrada sin filtrado de salida—, en coherencia con la recomendación 12.
+  - **Direccionamiento del registro.** Todas las direcciones externas pertenecen a los rangos que el RFC 5737 reserva para documentación (`203.0.113.0/24` y `198.51.100.0/24`); las internas, a los rangos privados del RFC 1918. No procede, por tanto, ninguna atribución del origen del ataque: el análisis se sostiene sobre el comportamiento observado.
+- Los tres puntos confirman lo que ya consta en los informes; no ha hecho falta modificarlos.
+- Pendiente para el 18/12: entrega.
