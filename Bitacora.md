@@ -86,3 +86,9 @@ Formato: fecha · qué se hizo · decisiones · bloqueos.
   - **Direccionamiento del registro.** Todas las direcciones externas pertenecen a los rangos que el RFC 5737 reserva para documentación (`203.0.113.0/24` y `198.51.100.0/24`); las internas, a los rangos privados del RFC 1918. No procede, por tanto, ninguna atribución del origen del ataque: el análisis se sostiene sobre el comportamiento observado.
 - Los tres puntos confirman lo que ya consta en los informes; no ha hecho falta modificarlos.
 - Pendiente para el 18/12: entrega.
+
+## 2026-12-18
+- **Entrega del trabajo.** Se entrega el repositorio `soc-log-analysis-wazuh-dic2026` con el análisis completo del registro multiservicio en Wazuh: el registro original y su suma SHA-256, los scripts de normalización, comprobación y reproducción, las 59 reglas propias, las 301 alertas exportadas, las capturas de cada fase, la clasificación de los 39 incidentes y los tres informes (técnico, administrativo y resumen) junto con la presentación.
+- Exposición oral realizada en la fecha prevista.
+- Estado final del repositorio: una sola rama `main`, sin ramas auxiliares ni pull requests abiertos; último commit `aeab993`.
+- Con esta entrada se cierra la bitácora del trabajo.
